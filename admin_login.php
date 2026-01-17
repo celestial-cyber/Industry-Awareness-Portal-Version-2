@@ -1,0 +1,202 @@
+<?php
+session_start();
+if (isset($_SESSION['role']) && $_SESSION['role'] === 'admin') {
+    header("Location: Admin/admin_dashboard.php");
+    exit();
+}
+
+$message = '';
+if ($_SERVER["REQUEST_METHOD"] == "POST") {
+    $email = $_POST['email'];
+    $password = $_POST['password'];
+
+    $servername = "localhost";
+    $username = "root";
+    $password_db = "root@123";
+
+    $conn = new mysqli($servername, $username, $password_db);
+
+    if ($conn->connect_error) {
+        die("Connection failed: " . $conn->connect_error);
+    }
+
+    // Select the database
+    $conn->select_db("iap_portal");
+
+    $sql = "SELECT * FROM IAP_users_details WHERE email = ? AND role = 'admin'";
+    $stmt = $conn->prepare($sql);
+    if (!$stmt) {
+        die("Error preparing statement: " . $conn->error);
+    }
+    $stmt->bind_param("s", $email);
+    $stmt->execute();
+    $result = $stmt->get_result();
+
+    if ($result->num_rows == 1) {
+        $user = $result->fetch_assoc();
+        if (password_verify($password, $user['password'])) {
+            $_SESSION['role'] = 'admin';
+            $_SESSION['username'] = $user['username'];
+            header("Location: Admin/admin_dashboard.php");
+            exit();
+        } else {
+            $message = "Invalid password.";
+        }
+    } else {
+        $message = "Invalid email.";
+    }
+
+    $stmt->close();
+    $conn->close();
+}
+?>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Admin Login - IAP Portal</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Segoe UI", Roboto, Arial, sans-serif;
+        }
+
+        body {
+            background: #fbfcff;
+            color: #374151;
+            line-height: 1.6;
+        }
+
+        .container {
+            width: 90%;
+            max-width: 1200px;
+            margin: auto;
+        }
+
+        .hero {
+            background: linear-gradient(135deg, #eef2ff, #fdf2f8);
+            padding: 90px 0;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+        }
+
+        .hero-content {
+            display: flex;
+            align-items: center;
+            gap: 50px;
+        }
+
+        .hero-text h2 {
+            font-size: 40px;
+            color: #7a1fa2;
+            margin-bottom: 15px;
+        }
+
+        .hero-text p {
+            max-width: 540px;
+            font-size: 16px;
+            color: #4b5563;
+        }
+
+        .hero-image img {
+            width: 100%;
+            max-width: 420px;
+            border-radius: 16px;
+        }
+
+        .login-form {
+            background: #ffffff;
+            padding: 40px;
+            border-radius: 16px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            max-width: 400px;
+            margin: 0 auto;
+        }
+
+        .login-form h3 {
+            text-align: center;
+            color: #5b21b6;
+            margin-bottom: 20px;
+        }
+
+        .login-form label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            color: #374151;
+        }
+
+        .login-form input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            font-size: 16px;
+            margin-bottom: 15px;
+        }
+
+        .login-btn {
+            background: #7c3aed;
+            color: #fff;
+            border: none;
+            padding: 12px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+        }
+
+        .login-btn:hover {
+            background: #5b21b6;
+        }
+
+        .message {
+            text-align: center;
+            color: #dc2626;
+            margin-bottom: 15px;
+        }
+
+        @media (max-width: 900px) {
+            .hero-content {
+                flex-direction: column;
+                text-align: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <section class="hero">
+        <div class="container hero-content">
+            <div class="hero-text">
+                <h2>Admin Login</h2>
+                <p>Access the admin dashboard to manage sessions and view registrations.</p>
+                <div class="login-form">
+                    <h3>Login</h3>
+                    <?php if ($message): ?>
+                        <p class="message"><?php echo $message; ?></p>
+                    <?php endif; ?>
+                    <form method="post" action="">
+                        <label for="email">Email:</label>
+                        <input type="email" id="email" name="email" required>
+
+                        <label for="password">Password:</label>
+                        <input type="password" id="password" name="password" required>
+
+                        <button type="submit" class="login-btn">Login</button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="hero-image">
+                <img src="images/industry awareeness.jpg" alt="Industrial Awareness">
+            </div>
+        </div>
+    </section>
+</body>
+</html>
